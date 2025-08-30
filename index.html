@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MADMEDIA DEVELOPING - Elite Software Solutions</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loading-container">
+            <div class="loading-logo">
+                <span class="logo-text">MADMEDIA</span>
+                <div class="loading-bar">
+                    <div class="loading-progress"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <span class="logo-icon">◆</span>
+                <span class="logo-text">MADMEDIA</span>
+            </div>
+            <ul class="nav-menu" id="navMenu">
+                <li><a href="#home" class="nav-link">Home</a></li>
+                <li><a href="#services" class="nav-link">Services</a></li>
+                <li><a href="#portfolio" class="nav-link">Portfolio</a></li>
+                <li><a href="#team" class="nav-link">Team</a></li>
+                <li><a href="#contact" class="nav-link">Contact</a></li>
+            </ul>
+            <div class="nav-toggle" id="navToggle">
+                <span class="bar"></span>
+                <span class="bar"></span>
+                <span class="bar"></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="hero">
+        <div class="hero-background">
+            <div class="matrix-rain"></div>
+            <div class="floating-particles"></div>
+        </div>
+        <div class="hero-content">
+            <h1 class="hero-title">
+                <span class="glitch" data-text="MADMEDIA">MADMEDIA</span>
+                <span class="subtitle">DEVELOPING</span>
+            </h1>
+            <p class="hero-description">Elite software solutions crafted with precision and innovation</p>
+            <div class="hero-stats">
+                <div class="stat">
+                    <span class="stat-number" data-target="156">0</span>
+                    <span class="stat-label">Projects</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-number" data-target="99">0</span>
+                    <span class="stat-label">% Success Rate</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-number" data-target="4">0</span>
+                    <span class="stat-label">Countries</span>
+                </div>
+            </div>
+            <div class="hero-buttons">
+                <button class="btn btn-primary" onclick="scrollToSection('portfolio')">
+                    <span>View Portfolio</span>
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+                <button class="btn btn-secondary" onclick="scrollToSection('contact')">
+                    <span>Start Project</span>
+                    <i class="fas fa-rocket"></i>
+                </button>
+            </div>
+        </div>
+        <div class="scroll-indicator">
+            <div class="scroll-arrow"></div>
+        </div>
+    </section>
+
+    <!-- Services Section -->
+    <section id="services" class="services">
+        <div class="container">
+            <h2 class="section-title">
+                <span class="title-number">01</span>
+                Our Services
+            </h2>
+            <div class="services-grid">
+                <div class="service-card" data-service="web">
+                    <div class="service-icon">
+                        <i class="fas fa-code"></i>
+                    </div>
+                    <h3>Web Development</h3>
+                    <p>Modern, responsive websites with cutting-edge frameworks like React, Next.js, and Vue.js</p>
+                    <ul class="service-features">
+                        <li>Progressive Web Apps</li>
+                        <li>Server-Side Rendering</li>
+                        <li>API Integration</li>
+                    </ul>
+                    <div class="service-price">From $2,500</div>
+                </div>
+
+                <div class="service-card" data-service="mobile">
+                    <div class="service-icon">
+                        <i class="fas fa-mobile-alt"></i>
+                    </div>
+                    <h3>Mobile Applications</h3>
+                    <p>Native and cross-platform mobile apps for iOS and Android with seamless performance</p>
+                    <ul class="service-features">
+                        <li>React Native</li>
+                        <li>Flutter Development</li>
+                        <li>App Store Optimization</li>
+                    </ul>
+                    <div class="service-price">From $5,000</div>
+                </div>
+
+                <div class="service-card" data-service="ai">
+                    <div class="service-icon">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                    <h3>AI Integration</h3>
+                    <p>Intelligent solutions powered by machine learning and artificial intelligence</p>
+                    <ul class="service-features">
+                        <li>Custom AI Models</li>
+                        <li>Data Analytics</li>
+                        <li>Automation Systems</li>
+                    </ul>
+                    <div class="service-price">From $10,000</div>
+                </div>
+
+                <div class="service-card" data-service="cloud">
+                    <div class="service-icon">
+                        <i class="fas fa-cloud"></i>
+                    </div>
+                    <h3>Cloud Solutions</h3>
+                    <p>Scalable cloud infrastructure and DevOps implementation for enterprise-grade applications</p>
+                    <ul class="service-features">
+                        <li>AWS/Azure/GCP</li>
+                        <li>Kubernetes</li>
+                        <li>CI/CD Pipelines</li>
+                    </ul>
+                    <div class="service-price">From $3,000</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Portfolio Section -->
+    <section id="portfolio" class="portfolio">
+        <div class="container">
+            <h2 class="section-title">
+                <span class="title-number">02</span>
+                Featured Projects
+            </h2>
+            <div class="portfolio-filter">
+                <button class="filter-btn active" data-filter="all">All</button>
+                <button class="filter-btn" data-filter="web">Web</button>
+                <button class="filter-btn" data-filter="mobile">Mobile</button>
+                <button class="filter-btn" data-filter="ai">AI/ML</button>
+            </div>
+            <div class="portfolio-grid" id="portfolioGrid">
+                <!-- Projects will be loaded dynamically -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Team Section -->
+    <section id="team" class="team">
+        <div class="container">
+            <h2 class="section-title">
+                <span class="title-number">03</span>
+                Our Team
+            </h2>
+            <div class="team-grid">
+                <div class="team-member">
+                    <div class="member-avatar">
+                        <div class="avatar-glow"></div>
+                        <i class="fas fa-user-tie"></i>
+                    </div>
+                    <h3>Madalin</h3>
+                    <p class="member-role">Lead Developer</p>
+                    <p class="member-bio">Full-stack architect with 3+ years in cutting-edge web technologies</p>
+                    <div class="member-social">
+                        <a href="https://github.com/madalin17713"><i class="fab fa-github"></i></a>
+                        <a href=""><i class="fab fa-linkedin"></i></a>
+                        <a href="+40 752 077 891"><i class="fab fa-phone"></i></a>
+                        <a href="https://www.instagram.com/madalin.ignat.92/"><i class="fab fa-instagram"></i></a>
+                    </div>
+                </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="contact">
+        <div class="container">
+            <h2 class="section-title">
+                <span class="title-number">04</span>
+                Start Your Project
+            </h2>
+            <div class="contact-content">
+                <div class="contact-info">
+                    <h3>Ready to build something amazing?</h3>
+                    <p>Let's discuss your project and turn your vision into reality with our cutting-edge solutions.</p>
+                    <div class="contact-details">
+                        <div class="contact-item">
+                            <i class="fas fa-envelope"></i>
+                            <span>madmedia96@gmail.com</span>
+                        </div>
+                        <div class="contact-item">
+                            <i class="fas fa-phone"></i>
+                            <span>+40 752 077 891</span>
+                        </div>
+                        <div class="contact-item">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <span>Arad, Romania</span>
+                        </div>
+                    </div>
+                </div>
+               <!-- <form class="contact-form" id="contactForm">
+                    <div class="form-group">
+                        <input type="text" id="name" name="name" required placeholder=" ">
+                        <label for="name">Your Name</label>
+                    </div>
+                    <div class="form-group">
+                        <input type="email" id="email" name="email" required placeholder=" ">
+                        <label for="email">Email Address</label>
+                    </div>
+                   <div class="form-group">
+                        <select id="service" name="service" required>
+                            <option value="">Select Service</option>
+                            <option value="web">Web Development</option>
+                            <option value="mobile">Mobile Apps</option>
+                            <option value="ai">AI Integration</option>
+                            <option value="cloud">Cloud Solutions</option>
+                        </select>
+                        <label for="service">Service Type</label>
+                    </div>
+                    <div class="form-group">
+                        <textarea id="message" name="message" required placeholder=" "></textarea>
+                        <label for="message">Project Details</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <span>Send Message</span>
+                        <i class="fas fa-paper-plane"></i>
+                    </button>  -->
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-logo">
+                    <span class="logo-icon">◆</span>
+                    <span class="logo-text">MADMEDIA</span>
+                </div>
+                <p>&copy; 2025 MADMEDIA DEVELOPING. All rights reserved.</p>
+                <div class="footer-social">
+                    <a href="https://github.com/MADMEDIA-DEVELOPING"><i class="fab fa-github"></i></a>
+                    <a href="https://ro.linkedin.com/in/madmedia-developing-5456a8368"><i class="fab fa-linkedin"></i></a>
+                    <a href="https://www.instagram.com/madmediadevelopingcompany/"><i class="fab fa-instagram"></i></a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Terminal Modal -->
+    <div class="terminal-modal" id="terminalModal">
+        <div class="terminal-window">
+            <div class="terminal-header">
+                <div class="terminal-buttons">
+                    <span class="btn-close" onclick="closeTerminal()"></span>
+                    <span class="btn-minimize"></span>
+                    <span class="btn-maximize"></span>
+                </div>
+                <span class="terminal-title">MADMEDIA.terminal</span>
+            </div>
+            <div class="terminal-body" id="terminalBody">
+                <div class="terminal-line">
+                    <span class="prompt">visitor@madmedia:~$</span>
+                    <span class="command">./connect_with_us.sh</span>
+                </div>
+                <div class="terminal-output">
+                    <p>Initializing connection...</p>
+                    <p>Loading project specifications...</p>
+                    <p>Ready to discuss your vision!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

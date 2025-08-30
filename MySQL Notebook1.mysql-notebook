@@ -1,0 +1,503 @@
+{
+    "type": "MySQLNotebook",
+    "version": "1.0",
+    "caption": "DB Notebook",
+    "content": "-- ===============================================\n-- MADMEDIA DEVELOPING - Advanced Database Schema\n-- Comprehensive database structure for elite software company\n-- Compatible with PostgreSQL, MySQL, and SQLite\n-- ===============================================\n\n-- Create database (uncomment for MySQL/PostgreSQL)\n-- CREATE DATABASE madmedia_dev CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;\n-- USE madmedia_dev;\n\n-- ===============================================\n-- Core Tables\n-- ===============================================\n\n-- Users table with advanced authentication\nCREATE TABLE users (\n    id SERIAL PRIMARY KEY,\n    username VARCHAR(50) UNIQUE NOT NULL,\n    email VARCHAR(100) UNIQUE NOT NULL,\n    password_hash VARCHAR(255) NOT NULL,\n    first_name VARCHAR(50),\n    last_name VARCHAR(50),\n    phone VARCHAR(20),\n    company VARCHAR(100),\n    role ENUM('admin', 'developer', 'project_manager', 'client', 'guest') DEFAULT 'client',\n    avatar_url VARCHAR(255),\n    bio TEXT,\n    skills JSON, -- Array of skills for developers\n    hourly_rate DECIMAL(8,2), -- For developers\n    timezone VARCHAR(50) DEFAULT 'UTC',\n    language VARCHAR(10) DEFAULT 'en',\n    theme_preference ENUM('dark', 'light', 'auto') DEFAULT 'dark',\n    notification_preferences JSON,\n    is_active BOOLEAN DEFAULT TRUE,\n    is_verified BOOLEAN DEFAULT FALSE,\n    last_login TIMESTAMP NULL,\n    login_count INT DEFAULT 0,\n    failed_login_attempts INT DEFAULT 0,\n    locked_until TIMESTAMP NULL,\n    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,\n    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n    \n    INDEX idx_users_email (email),\n    INDEX idx_users_role (role),\n    INDEX idx_users_active (is_active),\n    INDEX idx_users_created (created_at)\n);\n\n-- Projects table with comprehensive project management\nCREATE TABLE projects (\n    id SERIAL PRIMARY KEY,\n    title VARCHAR(200) NOT NULL,\n    slug VARCHAR(200) UNIQUE,\n    description TEXT,\n    detailed_requirements LONGTEXT,\n    client_id INT,\n    project_manager_id INT,\n    lead_developer_id INT,\n    \n    -- Technical details\n    technology_stack JSON,\n    repository_url VARCHAR(255),\n    staging_url VARCHAR(255),\n    production_url VARCHAR(255),\n    \n    -- Project management\n    status ENUM('inquiry', 'planning', 'approved', 'development', 'testing', 'review', 'completed', 'cancelled', 'on_hold') DEFAULT 'inquiry',\n    priority ENUM('low', 'medium', 'high', 'urgent', 'critical') DEFAULT 'medium',\n    category ENUM('web', 'mobile', 'ai', 'blockchain', 'cloud', 'design', 'consulting') DEFAULT 'web',\n    \n    -- Financial\n    estimated_budget DECIMAL(12,2),\n    actual_budget DECIMAL(12,2),\n    hourly_rate DECIMAL(8,2),\n    total_hours_estimated INT,\n    total_hours_actual INT,\n    \n    -- Timeline\n    inquiry_date DATE,\n    start_date DATE,\n    deadline DATE,\n    estimated_completion DATE,\n    actual_completion DATE,\n    \n    -- Progress tracking\n    progress_percentage INT DEFAULT 0 CHECK (progress_percentage >= 0 AND progress_percentage <= 100),\n    milestones_completed INT DEFAULT 0,\n    total_milestones INT DEFAULT 0,\n    \n    -- Quality metrics\n    code_quality_score DECIMAL(3,1), -- 0.0 to 10.0\n    client_satisfaction_score DECIMAL(3,1), -- 0.0 to 10.0\n    performance_score DECIMAL(3,1), -- 0.0 to 10.0\n    \n    -- Metadata\n    is_featured BOOLEAN DEFAULT FALSE,\n    is_public BOOLEAN DEFAULT FALSE,\n    tags JSON,\n    custom_fields JSON,\n    notes LONGTEXT,\n    \n    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,\n    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n    \n    FOREIGN KEY (client_id) REFERENCES users(id) ON DELETE SET NULL,\n    FOREIGN KEY (project_manager_id) REFERENCES users(id) ON DELETE SET NULL,\n    FOREIGN KEY (lead_developer_id) REFERENCES users(id) ON DELETE SET NULL,\n    \n    INDEX idx_projects_status (status),\n    INDEX idx_projects_client (client_id),\n    INDEX idx_projects_category (category),\n    INDEX idx_projects_priority (priority),\n    INDEX idx_projects_dates (start_date, deadline),\n    INDEX idx_projects_featured (is_featured),\n    FULLTEXT idx_projects_search (title, description)\n);\n\n-- Project team assignments\nCREATE TABLE project_team (\n    id SERIAL PRIMARY KEY,\n    project_id INT NOT NULL,\n    user_id INT NOT NULL,\n    role ENUM('project_manager', 'lead_developer', 'developer', 'designer', 'qa_tester', 'consultant') NOT NULL,\n    hourly_rate DECIMAL(8,2),\n    hours_allocated INT,\n    hours_worked INT DEFAULT 0,\n    start_date DATE,\n    end_date DATE,\n    is_active BOOLEAN DEFAULT TRUE,\n    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,\n    \n    FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,\n    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,\n    UNIQUE KEY unique_project_user_role (project_id, user_id, role),\n    INDEX idx_team_project (project_id),\n    INDEX idx_team_user (user_id)\n);\n\n-- Tasks and milestones\nCREATE TABLE tasks (\n    id SERIAL PRIMARY KEY,\n    project_id INT NOT NULL,\n    parent_task_id INT NULL, -- For sub-tasks\n    title VARCHAR(200) NOT NULL,\n    description TEXT,\n    detailed_specs LONGTEXT,\n    \n    -- Assignment\n    assigned_to INT,\n    created_by INT,\n    \n    -- Classification\n    task_type ENUM('feature', 'bug_fix', 'optimization', 'testing', 'documentation', 'deployment') DEFAULT 'feature',\n    status ENUM('todo', 'in_progress', 'code_review', 'testing', 'blocked', 'completed', 'cancelled') DEFAULT 'todo',\n    priority ENUM('low', 'medium', 'high', 'urgent') DEFAULT 'medium',\n    \n    -- Time tracking\n    estimated_hours DECIMAL(5,2),\n    actual_hours DECIMAL(5,2) DEFAULT 0,\n    due_date DATE,\n    started_at TIMESTAMP NULL,\n    completed_at TIMESTAMP NULL,\n    \n    -- Technical details\n    acceptance_criteria TEXT,\n    technical_notes TEXT,\n    branch_name VARCHAR(100),\n    commit_hash VARCHAR(40),\n    pull_request_url VARCHAR(255),\n    \n    -- Progress\n    completion_percentage INT DEFAULT 0 CHECK (completion_percentage >= 0 AND completion_percentage <= 100),\n    \n    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,\n    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n    \n    FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,\n    FOREIGN KEY (parent_task_id) REFERENCES tasks(id) ON DELETE CASCADE,\n    FOREIGN KEY (assigned_to) REFERENCES users(id) ON DELETE SET NULL,\n    FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,\n    \n    INDEX idx_tasks_project (project_id),\n    INDEX idx_tasks_assigned (assigned_to),\n    INDEX idx_tasks_status (status),\n    INDEX idx_tasks_priority (priority),\n    INDEX idx_tasks_due_date (due_date),\n    FULLTEXT idx_tasks_search (title, description)\n);\n\n-- Services and packages\nCREATE TABLE services (\n    id SERIAL PRIMARY KEY,\n    name VARCHAR(100) NOT NULL,\n    slug VARCHAR(100) UNIQUE,\n    short_description VARCHAR(255),\n    detailed_description LONGTEXT,\n    category ENUM('development', 'design', 'ai', 'blockchain', 'cloud', 'consulting', 'maintenance') DEFAULT 'development',\n    \n    -- Pricing\n    base_price DECIMAL(10,2),\n    price_type ENUM('fixed', 'hourly', 'monthly', 'custom') DEFAULT 'fixed',\n    price_range_min DECIMAL(10,2),\n    price_range_max DECIMAL(10,2),\n    \n    -- Features and deliverables\n    features JSON,\n    deliverables JSON,\n    timeline_weeks INT,\n    \n    -- Technical requirements\n    required_technologies JSON,\n    optional_technologies JSON,\n    complexity_level ENUM('basic', 'intermediate', 'advanced', 'expert') DEFAULT 'intermediate',\n    \n    -- Display and marketing\n    icon_class VARCHAR(50),\n    color_scheme VARCHAR(7), -- Hex color\n    is_popular BOOLEAN DEFAULT FALSE,\n    is_featured BOOLEAN DEFAULT FALSE,\n    display_order INT DEFAULT 0,\n    \n    -- Availability\n    is_active BOOLEAN DEFAULT TRUE,\n    available_from DATE,\n    available_until DATE,\n    \n    -- SEO\n    meta_title VARCHAR(200),\n    meta_description VARCHAR(300),\n    keywords JSON,\n    \n    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,\n    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n    \n    INDEX idx_services_category (category),\n    INDEX idx_services_active (is_active),\n    INDEX idx_services_featured (is_featured),\n    INDEX idx_services_order (display_order),\n    FULLTEXT idx_services_search (name, short_description, detailed_description)\n);\n\n-- Contact messages with advanced tracking\nCREATE TABLE contact_messages (\n    id SERIAL PRIMARY KEY,\n    \n    -- Contact info\n    name VARCHAR(100) NOT NULL,\n    email VARCHAR(100) NOT NULL,\n    phone VARCHAR(20),\n    company VARCHAR(100),\n    \n    -- Message details\n    subject VARCHAR(200),\n    message LONGTEXT NOT NULL,\n    service_type VARCHAR(50),\n    budget_range ENUM('under_5k', '5k_15k', '15k_50k', '50k_plus', 'custom'),\n    timeline ENUM('asap', '1_month', '3_months', '6_months', 'flexible'),\n    \n    -- Classification\n    message_type ENUM('inquiry', 'quote_request', 'support', 'partnership', 'feedback') DEFAULT 'inquiry',\n    priority ENUM('low', 'normal', 'high', 'urgent') DEFAULT 'normal',\n    status ENUM('new', 'read', 'in_progress', 'responded', 'qualified', 'converted', 'closed', 'spam') DEFAULT 'new',\n    \n    -- Assignment and tracking\n    assigned_to INT,\n    lead_score INT DEFAULT 0 CHECK (lead_score >= 0 AND lead_score <= 100),\n    conversion_probability DECIMAL(5,2) DEFAULT 0,\n    \n    -- Technical tracking\n    ip_address VARCHAR(45),\n    user_agent TEXT,\n    referrer_url VARCHAR(255),\n    utm_source VARCHAR(100),\n    utm_medium VARCHAR(100),\n    utm_campaign VARCHAR(100),\n    page_url VARCHAR(255),\n    session_id VARCHAR(100),\n    \n    -- Response tracking\n    first_response_at TIMESTAMP NULL,\n    last_response_at TIMESTAMP NULL,\n    response_count INT DEFAULT 0,\n    \n    -- Follow-up\n    follow_up_date DATE,\n    next_action VARCHAR(255),\n    \n    -- Metadata\n    tags JSON,\n    custom_data JSON,\n    internal_notes TEXT,\n    \n    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,\n    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n    \n    FOREIGN KEY (assigned_to) REFERENCES users(id) ON DELETE SET NULL,\n    \n    INDEX idx_contact_status (status),\n    INDEX idx_contact_priority (priority),\n    INDEX idx_contact_email (email),\n    INDEX idx_contact_assigned (assigned_to),\n    INDEX idx_contact_created (created_at),\n    INDEX idx_contact_lead_score (lead_score),\n    FULLTEXT idx_contact_search (name, email, company, subject, message)\n);\n\n-- Testimonials and reviews\nCREATE TABLE testimonials (\n    id SERIAL PRIMARY KEY,\n    \n    -- Client information\n    client_name VARCHAR(100) NOT NULL,\n    client_title VARCHAR(100),\n    client_company VARCHAR(100),\n    client_email VARCHAR(100),\n    client_avatar_url VARCHAR(255),\n    \n    -- Project reference\n    project_id INT,\n    service_id INT,\n    \n    -- Testimonial content\n    testimonial_text LONGTEXT NOT NULL,\n    testimonial_video_url VARCHAR(255),\n    rating INT CHECK (rating >= 1 AND rating <= 5),\n    \n    -- Categories\n    category ENUM('general', 'technical', 'communication', 'timeline', 'value') DEFAULT 'general',\n    \n    -- Display settings\n    is_featured BOOLEAN DEFAULT FALSE,\n    is_published BOOLEAN DEFAULT FALSE,\n    display_order INT DEFAULT 0,\n    \n    -- Verification\n    is_verified BOOLEAN DEFAULT FALSE,\n    verified_at TIMESTAMP NULL,\n    verified_by INT,\n    \n    -- SEO and social\n    seo_title VARCHAR(200),\n    social_media_approved BOOLEAN DEFAULT FALSE,\n    \n    -- Metadata\n    language VARCHAR(10) DEFAULT 'en',\n    location VARCHAR(100),\n    industry VARCHAR(100),\n    \n    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,\n    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n    \n    FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL,\n    FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE SET NULL,\n    FOREIGN KEY (verified_by) REFERENCES users(id) ON DELETE SET NULL,\n    \n    INDEX idx_testimonials_published (is_published),\n    INDEX idx_testimonials_featured (is_featured),\n    INDEX idx_testimonials_rating (rating),\n    INDEX idx_testimonials_project (project_id),\n    INDEX idx_testimonials_verified (is_verified),\n    FULLTEXT idx_testimonials_search (client_name, client_company, testimonial_text)\n);\n\n-- Blog posts and content\nCREATE TABLE blog_posts (\n    id SERIAL PRIMARY KEY,\n    title VARCHAR(200) NOT NULL,\n    slug VARCHAR(200) UNIQUE,\n    excerpt TEXT,\n    content LONGTEXT,\n    featured_image_url VARCHAR(255),\n    \n    -- Author and editing\n    author_id INT NOT NULL,\n    editor_id INT,\n    \n    -- Publication\n    status ENUM('draft', 'review', 'scheduled', 'published', 'archived') DEFAULT 'draft',\n    published_at TIMESTAMP NULL,\n    scheduled_for TIMESTAMP NULL,\n    \n    -- Categories and tags\n    category ENUM('tutorial', 'case_study', 'industry_news', 'company_update', 'technical_insight') DEFAULT 'technical_insight',\n    tags JSON,\n    \n    -- SEO\n    meta_title VARCHAR(200),\n    meta_description VARCHAR(300),\n    keywords JSON,\n    canonical_url VARCHAR(255),\n    \n    -- Social media\n    social_title VARCHAR(200),\n    social_description VARCHAR(300),\n    social_image_url VARCHAR(255),\n    \n    -- Analytics\n    view_count INT DEFAULT 0,\n    like_count INT DEFAULT 0,\n    share_count INT DEFAULT 0,\n    avg_reading_time INT, -- in seconds\n    \n    -- Content features\n    is_featured BOOLEAN DEFAULT FALSE,\n    reading_time INT, -- estimated reading time in minutes\n    difficulty_level ENUM('beginner', 'intermediate', 'advanced', 'expert') DEFAULT 'intermediate',\n    \n    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,\n    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n    \n    FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE RESTRICT,\n    FOREIGN KEY (editor_id) REFERENCES users(id) ON DELETE SET NULL,\n    \n    INDEX idx_blog_status (status),\n    INDEX idx_blog_published (published_at),\n    INDEX idx_blog_author (author_id),\n    INDEX idx_blog_category (category),\n    INDEX idx_blog_featured (is_featured),\n    FULLTEXT idx_blog_search (title, excerpt, content)\n);\n\n-- Time tracking for projects\nCREATE TABLE time_entries (\n    id SERIAL PRIMARY KEY,\n    project_id INT NOT NULL,\n    task_id INT,\n    user_id INT NOT NULL,\n    \n    -- Time details\n    start_time TIMESTAMP NOT NULL,\n    end_time TIMESTAMP,\n    duration_minutes INT,\n    \n    -- Description and categorization\n    description TEXT,\n    activity_type ENUM('development', 'design', 'testing', 'meeting', 'research', 'documentation', 'deployment') DEFAULT 'development',\n    \n    -- Billing\n    hourly_rate DECIMAL(8,2),\n    is_billable BOOLEAN DEFAULT TRUE,\n    is_invoiced BOOLEAN DEFAULT FALSE,\n    \n    -- Metadata\n    location VARCHAR(100),\n    device_info VARCHAR(255),\n    notes TEXT,\n    \n    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,\n    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n    \n    FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,\n    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE SET NULL,\n    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,\n    \n    INDEX idx_time_project (project_id),\n    INDEX idx_time_user (user_id),\n    INDEX idx_time_billable (is_billable),\n    INDEX idx_time_date (start_time)\n);\n\n-- Invoices and billing\nCREATE TABLE invoices (\n    id SERIAL PRIMARY KEY,\n    invoice_number VARCHAR(50) UNIQUE NOT NULL,\n    project_id INT,\n    client_id INT NOT NULL,\n    \n    -- Invoice details\n    title VARCHAR(200),\n    description TEXT,\n    \n    -- Financial\n    subtotal DECIMAL(12,2) NOT NULL,\n    tax_rate DECIMAL(5,2) DEFAULT 0,\n    tax_amount DECIMAL(12,2) DEFAULT 0,\n    discount_amount DECIMAL(12,2) DEFAULT 0,\n    total_amount DECIMAL(12,2) NOT NULL,\n    currency VARCHAR(3) DEFAULT 'USD',\n    \n    -- Status and dates\n    status ENUM('draft', 'sent', 'viewed', 'partial_payment', 'paid', 'overdue', 'cancelled') DEFAULT 'draft',\n    issue_date DATE NOT NULL,\n    due_date DATE NOT NULL,\n    paid_date DATE,\n    \n    -- Payment details\n    payment_method VARCHAR(50),\n    payment_reference VARCHAR(100),\n    payment_notes TEXT,\n    \n    -- Invoice settings\n    invoice_template VARCHAR(50) DEFAULT 'default',\n    payment_terms INT DEFAULT 30, -- days\n    late_fee_percentage DECIMAL(5,2) DEFAULT 0,\n    \n    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,\n    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n    \n    FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL,\n    FOREIGN KEY (client_id) REFERENCES users(id) ON DELETE RESTRICT,\n    \n    INDEX idx_invoices_client (client_id),\n    INDEX idx_invoices_project (project_id),\n    INDEX idx_invoices_status (status),\n    INDEX idx_invoices_due_date (due_date)\n);\n\n-- Invoice line items\nCREATE TABLE invoice_items (\n    id SERIAL PRIMARY KEY,\n    invoice_id INT NOT NULL,\n    \n    description VARCHAR(255) NOT NULL,\n    quantity DECIMAL(8,2) DEFAULT 1,\n    unit_price DECIMAL(10,2) NOT NULL,\n    total_price DECIMAL(12,2) NOT NULL,\n    \n    -- References\n    task_id INT,\n    time_entry_id INT,\n    service_id INT,\n    \n    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,\n    \n    FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE,\n    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE SET NULL,\n    FOREIGN KEY (time_entry_id) REFERENCES time_entries(id) ON DELETE SET NULL,\n    FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE SET NULL,\n    \n    INDEX idx_invoice_items_invoice (invoice_id)\n);\n\n-- Analytics and tracking\nCREATE TABLE analytics_events (\n    id SERIAL PRIMARY KEY,\n    \n    -- Event details\n    event_type VARCHAR(100) NOT NULL,\n    event_category VARCHAR(50),\n    event_action VARCHAR(100),\n    event_label VARCHAR(255),\n    event_value DECIMAL(10,2),\n    \n    -- Session and user\n    session_id VARCHAR(100),\n    user_id INT,\n    visitor_id VARCHAR(100), -- For anonymous tracking\n    \n    -- Technical details\n    page_url VARCHAR(500),\n    referrer_url VARCHAR(500),\n    ip_address VARCHAR(45),\n    user_agent TEXT,\n    device_type ENUM('desktop', 'mobile', 'tablet', 'unknown') DEFAULT 'unknown',\n    browser VARCHAR(50),\n    operating_system VARCHAR(50),\n    screen_resolution VARCHAR(20),\n    \n    -- Geographic\n    country VARCHAR(2),\n    region VARCHAR(100),\n    city VARCHAR(100),\n    \n    -- Marketing\n    utm_source VARCHAR(100),\n    utm_medium VARCHAR(100),\n    utm_campaign VARCHAR(100),\n    utm_term VARCHAR(100),\n    utm_content VARCHAR(100),\n    \n    -- Custom data\n    custom_properties JSON,\n    \n    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,\n    \n    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,\n    \n    INDEX idx_analytics_event_type (event_type),\n    INDEX idx_analytics_session (session_id),\n    INDEX idx_analytics_user (user_id),\n    INDEX idx_analytics_date (created_at),\n    INDEX idx_analytics_page (page_url),\n    INDEX idx_analytics_campaign (utm_campaign)\n);\n\n-- File uploads and attachments\nCREATE TABLE file_uploads (\n    id SERIAL PRIMARY KEY,\n    \n    -- File details\n    original_filename VARCHAR(255) NOT NULL,\n    stored_filename VARCHAR(255) NOT NULL,\n    file_path VARCHAR(500) NOT NULL,\n    mime_type VARCHAR(100),\n    file_size BIGINT,\n    file_hash VARCHAR(64), -- SHA-256 hash\n    \n    -- Classification\n    file_type ENUM('image', 'document', 'video', 'audio', 'archive', 'code', 'other') DEFAULT 'other',\n    category VARCHAR(50),\n    \n    -- Associations\n    uploaded_by INT,\n    project_id INT,\n    task_id INT,\n    contact_message_id INT,\n    \n    -- Processing\n    is_processed BOOLEAN DEFAULT FALSE,\n    thumbnail_path VARCHAR(500),\n    metadata JSON,\n    \n    -- Security and access\n    is_public BOOLEAN DEFAULT FALSE,\n    access_token VARCHAR(100),\n    download_count INT DEFAULT 0,\n    \n    -- Cleanup\n    expires_at TIMESTAMP NULL,\n    is_deleted BOOLEAN DEFAULT FALSE,\n    deleted_at TIMESTAMP NULL,\n    \n    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,\n    \n    FOREIGN KEY (uploaded_by) REFERENCES users(id) ON DELETE SET NULL,\n    FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,\n    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,\n    FOREIGN KEY (contact_message_id) REFERENCES contact_messages(id) ON DELETE CASCADE,\n    \n    INDEX idx_files_uploader (uploaded_by),\n    INDEX idx_files_project (project_id),\n    INDEX idx_files_type (file_type),\n    INDEX idx_files_hash (file_hash),\n    INDEX idx_files_public (is_public)\n);\n\n-- ===============================================\n-- Sample Data Insertion\n-- ===============================================\n\n-- Insert sample users\nINSERT INTO users (username, email, password_hash, first_name, last_name, role, skills, hourly_rate) VALUES\n('admin', 'admin@madmedia.dev', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj7VFgOqoHU6', 'Alex', 'Quantum', 'admin', '[\"Leadership\", \"Strategy\", \"Full-Stack\"]', 200.00),\n('sarah_neural', 'sarah@madmedia.dev', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj7VFgOqoHU6', 'Sarah', 'Neural', 'developer', '[\"Machine Learning\", \"Python\", \"TensorFlow\", \"PyTorch\"]', 180.00),\n('mike_cloud', 'mike@madmedia.dev', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj7VFgOqoHU6', 'Mike', 'Cloud', 'developer', '[\"DevOps\", \"AWS\", \"Kubernetes\", \"Docker\"]', 160.00),\n('client_demo', 'client@example.com', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj7VFgOqoHU6', 'Demo', 'Client', 'client', NULL, NULL);\n\n-- Insert comprehensive services\nINSERT INTO services (name, slug, short_description, detailed_description, category, base_price, features, deliverables, timeline_weeks, icon_class, is_popular, is_featured, display_order) VALUES\n('Elite Web Development', 'elite-web-dev', 'Cutting-edge web applications with modern frameworks', 'Full-stack web development using React, Next.js, Vue.js, and Node.js with advanced features like real-time capabilities, progressive web app functionality, and AI integration.', 'development', 5000.00, \n'[\"Progressive Web Apps\", \"Server-Side Rendering\", \"Real-time Features\", \"AI Integration\", \"Advanced Analytics\", \"Mobile-First Design\"]',\n'[\"Responsive Website\", \"Admin Dashboard\", \"API Documentation\", \"SEO Optimization\", \"Performance Report\", \"Training Materials\"]', \n8, 'fas fa-code', TRUE, TRUE, 1),\n\n('AI-Powered Mobile Apps', 'ai-mobile-apps', 'Intelligent mobile applications with machine learning', 'Native and cross-platform mobile applications enhanced with artificial intelligence, computer vision, natural language processing, and predictive analytics.', 'development', 12000.00,\n'[\"Cross-Platform Development\", \"AI/ML Integration\", \"Computer Vision\", \"NLP Capabilities\", \"Offline-First Architecture\", \"Advanced Security\"]',\n'[\"iOS App\", \"Android App\", \"Backend API\", \"AI Models\", \"App Store Submission\", \"User Analytics Dashboard\"]',\n12, 'fas fa-mobile-alt', TRUE, TRUE, 2),\n\n('Blockchain Solutions', 'blockchain-dev', 'Decentralized applications and smart contracts', 'Enterprise-grade blockchain development including DeFi protocols, NFT platforms, smart contracts, and Web3 integrations with advanced security auditing.', 'blockchain', 15000.00,\n'[\"Smart Contracts\", \"DeFi Protocols\", \"NFT Platforms\", \"Web3 Integration\", \"Security Auditing\", \"Token Economics\"]',\n'[\"Smart Contracts\", \"DApp Frontend\", \"Whitepaper\", \"Security Audit\", \"Deployment Guide\", \"Token Distribution\"]',\n16, 'fas fa-link', FALSE, TRUE, 3),\n\n('Cloud Infrastructure', 'cloud-infrastructure', 'Scalable cloud solutions and DevOps automation', 'Complete cloud infrastructure setup with Kubernetes, microservices architecture, CI/CD pipelines, monitoring, and auto-scaling capabilities.', 'cloud', 8000.00,\n'[\"Kubernetes Orchestration\", \"Microservices Architecture\", \"CI/CD Pipelines\", \"Auto-scaling\", \"Monitoring & Alerting\", \"Security Hardening\"]',\n'[\"Cloud Architecture\", \"Deployment Pipeline\", \"Monitoring Dashboard\", \"Documentation\", \"Training Sessions\", \"24/7 Support\"]',\n10, 'fas fa-cloud', TRUE, FALSE, 4),\n\n('AI Consulting & Strategy', 'ai-consulting', 'Strategic AI implementation and consultation', 'Comprehensive AI strategy development, feasibility analysis, technology roadmaps, and implementation planning for enterprise AI transformation.', 'consulting', 3000.00,\n'[\"AI Strategy Development\", \"Feasibility Analysis\", \"Technology Roadmap\", \"ROI Assessment\", \"Team Training\", \"Implementation Planning\"]',\n'[\"AI Strategy Document\", \"Technology Roadmap\", \"Implementation Plan\", \"ROI Analysis\", \"Training Materials\", \"Ongoing Support\"]',\n6, 'fas fa-brain', FALSE, FALSE, 5),\n\n('Elite UI/UX Design', 'elite-design', 'Premium user experience and interface design', 'World-class UI/UX design with user research, prototyping, design systems, and usability testing for exceptional user experiences.', 'design', 4000.00,\n'[\"User Research\", \"Wireframing & Prototyping\", \"Design Systems\", \"Usability Testing\", \"Accessibility Compliance\", \"Brand Integration\"]',\n'[\"Design System\", \"High-Fidelity Mockups\", \"Interactive Prototypes\", \"User Journey Maps\", \"Style Guide\", \"Usability Report\"]',\n8, 'fas fa-palette', TRUE, FALSE, 6);\n\n-- Insert sample projects\nINSERT INTO projects (title, slug, description, client_id, lead_developer_id, technology_stack, status, category, estimated_budget, start_date, deadline, progress_percentage, is_featured) VALUES\n('QuantumCommerce Elite', 'quantum-commerce', 'Next-generation AI-powered e-commerce platform with advanced recommendation engine and real-time analytics', 4, 1, \n'{\"frontend\": [\"React\", \"Next.js\", \"TypeScript\", \"Tailwind CSS\"], \"backend\": [\"Node.js\", \"Express\", \"GraphQL\", \"PostgreSQL\"], \"ai\": [\"TensorFlow\", \"Python\", \"Scikit-learn\"], \"infrastructure\": [\"AWS\", \"Docker\", \"Kubernetes\"]}', \n'completed', 'web', 25000.00, '2023-06-01', '2023-09-15', 100, TRUE),\n\n('NeuralHealth Mobile', 'neural-health', 'AI-powered healthcare diagnostics mobile application with computer vision capabilities', 4, 2,\n'{\"mobile\": [\"React Native\", \"TypeScript\"], \"ai\": [\"Python\", \"PyTorch\", \"OpenCV\"], \"backend\": [\"Flask\", \"PostgreSQL\", \"Redis\"], \"cloud\": [\"AWS\", \"Docker\"]}',\n'development', 'mobile', 18000.00, '2024-01-15', '2024-04-30', 65, TRUE),\n\n('CryptoVault DeFi', 'crypto-vault', 'Advanced decentralized finance platform with yield farming and liquidity mining', 4, 1,\n'{\"blockchain\": [\"Solidity\", \"Web3.js\", \"Ethereum\"], \"frontend\": [\"React\", \"TypeScript\", \"Web3-React\"], \"backend\": [\"Node.js\", \"Express\", \"MongoDB\"]}',\n'testing', 'blockchain', 35000.00, '2023-10-01', '2024-02-29', 85, TRUE);\n\n-- Insert sample testimonials\nINSERT INTO testimonials (client_name, client_title, client_company, client_email, project_id, testimonial_text, rating, category, is_published, is_featured, is_verified) VALUES\n('John Smith', 'CTO', 'TechCorp Inc.', 'john@techcorp.com', 1, 'MADMEDIA delivered an extraordinary e-commerce platform that transformed our business. The AI-powered recommendations increased our conversion rate by 300% and the real-time analytics give us insights we never had before. Truly elite work!', 5, 'technical', TRUE, TRUE, TRUE),\n\n('Sarah Wilson', 'Founder', 'HealthTech Innovations', 'sarah@healthtech.com', 2, 'The mobile app development exceeded all expectations. The AI diagnostics feature is incredibly accurate and the user interface is intuitive. MADMEDIA''s attention to detail and technical expertise is unmatched.', 5, 'technical', TRUE, TRUE, TRUE),\n\n('Michael Chang', 'Blockchain Lead', 'DeFi Ventures', 'michael@defiventures.com', 3, 'Working with MADMEDIA on our DeFi platform was exceptional. Their deep understanding of blockchain technology and smart contract security gave us complete confidence. The platform handles millions in transactions flawlessly.', 5, 'technical', TRUE, FALSE, TRUE);\n\n-- Insert sample blog posts\nINSERT INTO blog_posts (title, slug, excerpt, content, author_id, status, published_at, category, tags, reading_time, is_featured) VALUES\n('The Future of AI in Web Development', 'future-ai-web-development', 'Exploring how artificial intelligence is revolutionizing web development practices', 'Artificial intelligence is fundamentally changing how we approach web development...', 1, 'published', '2024-01-15 10:00:00', 'technical_insight', '[\"AI\", \"Web Development\", \"Machine Learning\", \"Innovation\"]', 8, TRUE),\n\n('Building Scalable Microservices with Kubernetes', 'scalable-microservices-kubernetes', 'A comprehensive guide to designing and deploying microservices architecture', 'Microservices architecture has become the gold standard for building scalable applications...', 3, 'published', '2024-01-10 14:30:00', 'tutorial', '[\"Kubernetes\", \"Microservices\", \"DevOps\", \"Cloud\"]', 12, FALSE);\n\n-- ===============================================\n-- Advanced Views for Complex Queries\n-- ===============================================\n\n-- Project dashboard view\nCREATE VIEW project_dashboard AS\nSELECT \n    p.id,\n    p.title,\n    p.status,\n    p.priority,\n    p.category,\n    p.progress_percentage,\n    p.estimated_budget,\n    p.deadline,\n    CONCAT(c.first_name, ' ', c.last_name) as client_name,\n    c.email as client_email,\n    CONCAT(d.first_name, ' ', d.last_name) as developer_name,\n    COUNT(DISTINCT t.id) as total_tasks,\n    COUNT(DISTINCT CASE WHEN t.status = 'completed' THEN t.id END) as completed_tasks,\n    SUM(DISTINCT te.duration_minutes) as total_hours_worked,\n    p.created_at,\n    DATEDIFF(p.deadline, CURDATE()) as days_until_deadline\nFROM projects p\nLEFT JOIN users c ON p.client_id = c.id\nLEFT JOIN users d ON p.lead_developer_id = d.id\nLEFT JOIN tasks t ON p.id = t.project_id\nLEFT JOIN time_entries te ON p.id = te.project_id\nGROUP BY p.id;\n\n-- Revenue analytics view\nCREATE VIEW revenue_analytics AS\nSELECT \n    DATE_FORMAT(i.issue_date, '%Y-%m') as month,\n    COUNT(i.id) as invoice_count,\n    SUM(i.total_amount) as total_revenue,\n    AVG(i.total_amount) as avg_invoice_amount,\n    COUNT(CASE WHEN i.status = 'paid' THEN 1 END) as paid_invoices,\n    SUM(CASE WHEN i.status = 'paid' THEN i.total_amount ELSE 0 END) as paid_revenue,\n    COUNT(CASE WHEN i.status = 'overdue' THEN 1 END) as overdue_invoices\nFROM invoices i\nWHERE i.issue_date >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)\nGROUP BY DATE_FORMAT(i.issue_date, '%Y-%m')\nORDER BY month DESC;\n\n-- Client satisfaction view\nCREATE VIEW client_satisfaction AS\nSELECT \n    CONCAT(u.first_name, ' ', u.last_name) as client_name,\n    u.company,\n    COUNT(DISTINCT p.id) as total_projects,\n    COUNT(DISTINCT CASE WHEN p.status = 'completed' THEN p.id END) as completed_projects,\n    AVG(t.rating) as avg_rating,\n    COUNT(t.id) as testimonial_count,\n    MAX(p.created_at) as last_project_date\nFROM users u\nLEFT JOIN projects p ON u.id = p.client_id\nLEFT JOIN testimonials t ON u.id = (SELECT client_id FROM projects WHERE id = t.project_id)\nWHERE u.role = 'client'\nGROUP BY u.id\nHAVING total_projects > 0;\n\n-- Team performance view\nCREATE VIEW team_performance AS\nSELECT \n    CONCAT(u.first_name, ' ', u.last_name) as developer_name,\n    u.role,\n    COUNT(DISTINCT p.id) as active_projects,\n    COUNT(DISTINCT t.id) as assigned_tasks,\n    COUNT(DISTINCT CASE WHEN t.status = 'completed' THEN t.id END) as completed_tasks,\n    SUM(te.duration_minutes) / 60 as total_hours_worked,\n    AVG(p.client_satisfaction_score) as avg_client_satisfaction,\n    u.hourly_rate\nFROM users u\nLEFT JOIN projects p ON u.id = p.lead_developer_id OR u.id IN (SELECT user_id FROM project_team WHERE project_id = p.id)\nLEFT JOIN tasks t ON u.id = t.assigned_to\nLEFT JOIN time_entries te ON u.id = te.user_id\nWHERE u.role IN ('developer', 'project_manager')\nGROUP BY u.id;\n\n-- ===============================================\n-- Stored Procedures for Complex Operations\n-- ===============================================\n\nDELIMITER //\n\n-- Calculate project health score\nCREATE PROCEDURE CalculateProjectHealth(IN project_id INT)\nBEGIN\n    DECLARE health_score DECIMAL(5,2) DEFAULT 0;\n    DECLARE timeline_score DECIMAL(5,2) DEFAULT 0;\n    DECLARE budget_score DECIMAL(5,2) DEFAULT 0;\n    DECLARE quality_score DECIMAL(5,2) DEFAULT 0;\n    \n    -- Timeline analysis\n    SELECT \n        CASE \n            WHEN DATEDIFF(deadline, CURDATE()) > 30 THEN 100\n            WHEN DATEDIFF(deadline, CURDATE()) > 7 THEN 75\n            WHEN DATEDIFF(deadline, CURDATE()) > 0 THEN 50\n            ELSE 25\n        END INTO timeline_score\n    FROM projects WHERE id = project_id;\n    \n    -- Budget analysis\n    SELECT \n        CASE \n            WHEN actual_budget IS NULL OR actual_budget <= estimated_budget * 0.9 THEN 100\n            WHEN actual_budget <= estimated_budget THEN 75\n            WHEN actual_budget <= estimated_budget * 1.1 THEN 50\n            ELSE 25\n        END INTO budget_score\n    FROM projects WHERE id = project_id;\n    \n    -- Quality analysis (based on code quality, client satisfaction, performance)\n    SELECT \n        (COALESCE(code_quality_score, 8) * 10 + \n         COALESCE(client_satisfaction_score, 8) * 10 + \n         COALESCE(performance_score, 8) * 10) / 3 INTO quality_score\n    FROM projects WHERE id = project_id;\n    \n    -- Calculate overall health\n    SET health_score = (timeline_score + budget_score + quality_score) / 3;\n    \n    -- Update project with health score\n    UPDATE projects \n    SET custom_fields = JSON_SET(COALESCE(custom_fields, '{}'), '$.health_score', health_score)\n    WHERE id = project_id;\n    \n    SELECT health_score as project_health;\nEND //\n\n-- Generate comprehensive project report\nCREATE PROCEDURE GenerateProjectReport(IN project_id INT)\nBEGIN\n    SELECT \n        p.*,\n        CONCAT(c.first_name, ' ', c.last_name) as client_name,\n        CONCAT(d.first_name, ' ', d.last_name) as developer_name,\n        COUNT(DISTINCT t.id) as total_tasks,\n        COUNT(DISTINCT CASE WHEN t.status = 'completed' THEN t.id END) as completed_tasks,\n        SUM(te.duration_minutes) / 60 as total_hours,\n        AVG(test.rating) as avg_rating\n    FROM projects p\n    LEFT JOIN users c ON p.client_id = c.id\n    LEFT JOIN users d ON p.lead_developer_id = d.id\n    LEFT JOIN tasks t ON p.id = t.project_id\n    LEFT JOIN time_entries te ON p.id = te.project_id\n    LEFT JOIN testimonials test ON p.id = test.project_id\n    WHERE p.id = project_id\n    GROUP BY p.id;\nEND //\n\nDELIMITER ;\n\n-- ===============================================\n-- Triggers for Automated Operations\n-- ===============================================\n\n-- Update project progress when tasks are completed\nDELIMITER //\nCREATE TRIGGER update_project_progress\n    AFTER UPDATE ON tasks\n    FOR EACH ROW\nBEGIN\n    IF NEW.status = 'completed' AND OLD.status != 'completed' THEN\n        UPDATE projects \n        SET progress_percentage = (\n            SELECT ROUND((COUNT(CASE WHEN status = 'completed' THEN 1 END) * 100.0) / COUNT(*))\n            FROM tasks \n            WHERE project_id = NEW.project_id\n        )\n        WHERE id = NEW.project_id;\n    END IF;\nEND //\nDELIMITER ;\n\n-- Log analytics events automatically\nDELIMITER //\nCREATE TRIGGER log_project_status_change\n    AFTER UPDATE ON projects\n    FOR EACH ROW\nBEGIN\n    IF NEW.status != OLD.status THEN\n        INSERT INTO analytics_events (event_type, event_category, event_action, custom_properties)\n        VALUES ('project_status_change', 'project', 'status_update', \n                JSON_OBJECT('project_id', NEW.id, 'old_status', OLD.status, 'new_status', NEW.status));\n    END IF;\nEND //\nDELIMITER ;\n\n-- ===============================================\n-- Performance Optimization Indexes\n-- ===============================================\n\n-- Composite indexes for common queries\nCREATE INDEX idx_projects_status_priority ON projects(status, priority);\nCREATE INDEX idx_projects_client_status ON projects(client_id, status);\nCREATE INDEX idx_projects_developer_status ON projects(lead_developer_id, status);\nCREATE INDEX idx_tasks_project_status ON tasks(project_id, status);\nCREATE INDEX idx_tasks_assigned_status ON tasks(assigned_to, status);\nCREATE INDEX idx_time_entries_project_date ON time_entries(project_id, start_time);\nCREATE INDEX idx_analytics_type_date ON analytics_events(event_type, created_at);\nCREATE INDEX idx_contact_status_priority ON contact_messages(status, priority);\n\n-- ===============================================\n-- Sample Analytics Data\n-- ===============================================\n\nINSERT INTO analytics_events (event_type, event_category, event_action, session_id, page_url, custom_properties) VALUES\n('page_view', 'navigation', 'home_visit', 'sess_001', '/', '{\"duration\": 45, \"scroll_depth\": 80}'),\n('page_view', 'navigation', 'services_visit', 'sess_001', '/services', '{\"duration\": 120, \"service_interest\": \"web\"}'),\n('contact_form', 'engagement', 'form_submit', 'sess_002', '/contact', '{\"service_type\": \"ai\", \"budget_range\": \"15k_50k\"}'),\n('project_inquiry', 'business', 'new_lead', 'sess_003', '/portfolio', '{\"interested_project\": \"QuantumCommerce\", \"budget\": 20000}');\n\n-- ===============================================\n-- Database Maintenance Procedures\n-- ===============================================\n\nDELIMITER //\n\n-- Clean up old analytics data\nCREATE PROCEDURE CleanupOldAnalytics()\nBEGIN\n    DELETE FROM analytics_events \n    WHERE created_at < DATE_SUB(NOW(), INTERVAL 1 YEAR);\n    \n    SELECT ROW_COUNT() as deleted_records;\nEND //\n\n-- Archive completed projects\nCREATE PROCEDURE ArchiveCompletedProjects()\nBEGIN\n    CREATE TABLE IF NOT EXISTS projects_archive LIKE projects;\n    \n    INSERT INTO projects_archive \n    SELECT * FROM projects \n    WHERE status = 'completed' \n    AND completed_at < DATE_SUB(NOW(), INTERVAL 2 YEAR);\n    \n    SELECT ROW_COUNT() as archived_projects;\nEND //\n\n-- Generate monthly business report\nCREATE PROCEDURE GenerateMonthlyReport(IN report_month DATE)\nBEGIN\n    SELECT \n        'Projects' as metric_type,\n        COUNT(*) as total_count,\n        COUNT(CASE WHEN status = 'completed' THEN 1 END) as completed_count,\n        AVG(progress_percentage) as avg_progress\n    FROM projects \n    WHERE DATE_FORMAT(created_at, '%Y-%m') = DATE_FORMAT(report_month, '%Y-%m')\n    \n    UNION ALL\n    \n    SELECT \n        'Revenue' as metric_type,\n        COUNT(*) as total_invoices,\n        SUM(CASE WHEN status = 'paid' THEN total_amount ELSE 0 END) as total_revenue,\n        AVG(total_amount) as avg_invoice_amount\n    FROM invoices \n    WHERE DATE_FORMAT(issue_date, '%Y-%m') = DATE_FORMAT(report_month, '%Y-%m');\nEND //\n\nDELIMITER ;\n\n-- ===============================================\n-- Final Setup Commands\n-- ===============================================\n\n-- Optimize tables\nOPTIMIZE TABLE users, projects, tasks, contact_messages, services, testimonials, analytics_events;\n\n-- Update statistics\nANALYZE TABLE users, projects, tasks, contact_messages, services, testimonials, analytics_events;\n\n-- Grant permissions (adjust for your setup)\n-- GRANT ALL PRIVILEGES ON madmedia_dev.* TO 'madmedia_user'@'localhost' IDENTIFIED BY 'secure_password_2024';\n-- FLUSH PRIVILEGES;\n\n-- Enable event scheduler for automated tasks\n-- SET GLOBAL event_scheduler = ON;\n\n-- Create automated cleanup event\n-- CREATE EVENT cleanup_old_data\n-- ON SCHEDULE EVERY 1 WEEK\n-- DO CALL CleanupOldAnalytics();\n\nSELECT 'MADMEDIA DEVELOPING Database Setup Complete!' as status;\n",
+    "options": {
+        "tabSize": 4,
+        "indentSize": 4,
+        "insertSpaces": true,
+        "defaultEOL": "LF",
+        "trimAutoWhitespace": true
+    },
+    "viewState": {
+        "cursorState": [
+            {
+                "inSelectionMode": false,
+                "selectionStart": {
+                    "lineNumber": 998,
+                    "column": 1
+                },
+                "position": {
+                    "lineNumber": 998,
+                    "column": 1
+                }
+            }
+        ],
+        "viewState": {
+            "scrollLeft": 0,
+            "firstPosition": {
+                "lineNumber": 880,
+                "column": 1
+            },
+            "firstPositionDeltaTop": -5
+        },
+        "contributionsState": {
+            "editor.contrib.folding": {},
+            "editor.contrib.wordHighlighter": false
+        }
+    },
+    "contexts": [
+        {
+            "state": {
+                "start": 1,
+                "end": 998,
+                "language": "mysql",
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 1772
+                        },
+                        "contentStart": 583,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 1772,
+                            "length": 2393
+                        },
+                        "contentStart": 1830,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 4165,
+                            "length": 757
+                        },
+                        "contentStart": 4195,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 4922,
+                            "length": 1816
+                        },
+                        "contentStart": 4948,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 6738,
+                            "length": 1662
+                        },
+                        "contentStart": 6765,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 8400,
+                            "length": 2121
+                        },
+                        "contentStart": 8445,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 10521,
+                            "length": 1817
+                        },
+                        "contentStart": 10551,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 12338,
+                            "length": 1840
+                        },
+                        "contentStart": 12366,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 14178,
+                            "length": 1201
+                        },
+                        "contentStart": 14210,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 15379,
+                            "length": 1479
+                        },
+                        "contentStart": 15405,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 16858,
+                            "length": 762
+                        },
+                        "contentStart": 16882,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 17620,
+                            "length": 1436
+                        },
+                        "contentStart": 17648,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 19056,
+                            "length": 1535
+                        },
+                        "contentStart": 19090,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 20591,
+                            "length": 967
+                        },
+                        "contentStart": 20744,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 21558,
+                            "length": 3647
+                        },
+                        "contentStart": 21593,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 25205,
+                            "length": 1406
+                        },
+                        "contentStart": 25233,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 26611,
+                            "length": 1231
+                        },
+                        "contentStart": 26643,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 27842,
+                            "length": 926
+                        },
+                        "contentStart": 27872,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 28768,
+                            "length": 971
+                        },
+                        "contentStart": 28937,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 29739,
+                            "length": 608
+                        },
+                        "contentStart": 29767,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 30347,
+                            "length": 607
+                        },
+                        "contentStart": 30377,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 30954,
+                            "length": 743
+                        },
+                        "contentStart": 30981,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": "//",
+                        "span": {
+                            "start": 31697,
+                            "length": 161
+                        },
+                        "contentStart": 31846,
+                        "state": 4
+                    },
+                    {
+                        "delimiter": "//",
+                        "span": {
+                            "start": 31858,
+                            "length": 1658
+                        },
+                        "contentStart": 31894,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": "//",
+                        "span": {
+                            "start": 33516,
+                            "length": 816
+                        },
+                        "contentStart": 33559,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 34332,
+                            "length": 13
+                        },
+                        "contentStart": 34334,
+                        "state": 4
+                    },
+                    {
+                        "delimiter": "//",
+                        "span": {
+                            "start": 34345,
+                            "length": 206
+                        },
+                        "contentStart": 34539,
+                        "state": 4
+                    },
+                    {
+                        "delimiter": "//",
+                        "span": {
+                            "start": 34551,
+                            "length": 446
+                        },
+                        "contentStart": 34552,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 34997,
+                            "length": 12
+                        },
+                        "contentStart": 34998,
+                        "state": 4
+                    },
+                    {
+                        "delimiter": "//",
+                        "span": {
+                            "start": 35009,
+                            "length": 52
+                        },
+                        "contentStart": 35049,
+                        "state": 4
+                    },
+                    {
+                        "delimiter": "//",
+                        "span": {
+                            "start": 35061,
+                            "length": 422
+                        },
+                        "contentStart": 35062,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 35483,
+                            "length": 12
+                        },
+                        "contentStart": 35484,
+                        "state": 4
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 35495,
+                            "length": 253
+                        },
+                        "contentStart": 35676,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 35748,
+                            "length": 72
+                        },
+                        "contentStart": 35749,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 35820,
+                            "length": 83
+                        },
+                        "contentStart": 35821,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 35903,
+                            "length": 68
+                        },
+                        "contentStart": 35904,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 35971,
+                            "length": 70
+                        },
+                        "contentStart": 35972,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 36041,
+                            "length": 84
+                        },
+                        "contentStart": 36042,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 36125,
+                            "length": 82
+                        },
+                        "contentStart": 36126,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 36207,
+                            "length": 80
+                        },
+                        "contentStart": 36208,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 36287,
+                            "length": 726
+                        },
+                        "contentStart": 36417,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": "//",
+                        "span": {
+                            "start": 37013,
+                            "length": 152
+                        },
+                        "contentStart": 37153,
+                        "state": 4
+                    },
+                    {
+                        "delimiter": "//",
+                        "span": {
+                            "start": 37165,
+                            "length": 223
+                        },
+                        "contentStart": 37198,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": "//",
+                        "span": {
+                            "start": 37388,
+                            "length": 357
+                        },
+                        "contentStart": 37420,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": "//",
+                        "span": {
+                            "start": 37745,
+                            "length": 756
+                        },
+                        "contentStart": 37783,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 38501,
+                            "length": 13
+                        },
+                        "contentStart": 38503,
+                        "state": 4
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 38514,
+                            "length": 246
+                        },
+                        "contentStart": 38662,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 38760,
+                            "length": 120
+                        },
+                        "contentStart": 38783,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 38880,
+                            "length": 457
+                        },
+                        "contentStart": 39273,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 39337,
+                            "length": 1
+                        },
+                        "contentStart": 39336,
+                        "state": 3
+                    }
+                ]
+            },
+            "data": []
+        }
+    ]
+}
